@@ -12,8 +12,18 @@
         TextOptions.TextRenderingMode="ClearType"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
+        BorderThickness="1"
+        BorderBrush="#3C4043"
         Loaded="Window_Loaded"
         Closing="Window_Closing">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38"
+                      ResizeBorderThickness="6"
+                      CornerRadius="8"
+                      GlassFrameThickness="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <!-- Палитра в стиле тёмного Google / Material 3 интерфейса -->
@@ -190,6 +200,40 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- Кнопки управления -->
+        <Style x:Key="CaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#9AA0A6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#2D2F31"/>
+                                <Setter Property="Foreground" Value="#E3E3E3"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseCaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E81123"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Поле ввода -->
@@ -506,41 +550,79 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="38"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Карточка добавления ссылок -->
-        <Border Grid.Row="0"
+        <!-- Кастомная тёмная шапка окна -->
+        <DockPanel Grid.Row="0" Background="#1E1F20">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                <Border Background="#282A2C" BorderBrush="#3C4043" BorderThickness="1" CornerRadius="5" Width="20" Height="20" Margin="0,0,10,0">
+                    <Path Data="M 6,2.5 L 6,8.5 M 3.5,6.5 L 6,9 L 8.5,6.5 M 2.5,10.5 L 9.5,10.5"
+          Width="12" Height="12"
+          Stroke="#A8C7FA" StrokeThickness="1.5"
+          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="WindowTitleText"
+                           Text="Local Shorts Downloader"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="#C4C7C5"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                <Button Style="{StaticResource CaptionButtonStyle}" Click="MinimizeWindow_Click" ToolTip="Свернуть">
+                    <Path Data="M 0,5 L 10,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" Width="10" Height="10"/>
+                </Button>
+                <Button Style="{StaticResource CaptionButtonStyle}" Click="MaximizeWindow_Click" ToolTip="Развернуть">
+                    <Path Data="M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" Width="10" Height="10"/>
+                </Button>
+                <Button Style="{StaticResource CloseCaptionButtonStyle}" Click="CloseWindow_Click" ToolTip="Закрыть">
+                    <Path Data="M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.3" Width="10" Height="10"/>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Основное содержимое окна -->
+        <Grid Grid.Row="1" Margin="16,4,16,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. Карточка добавления ссылок -->
+            <Border Grid.Row="0"
                 Background="{StaticResource BgSurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrushSubtle}"
                 BorderThickness="1"
                 CornerRadius="12"
                 Padding="14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="Добавить ссылки на YouTube Shorts"
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Добавить ссылки на YouTube Shorts"
                                FontSize="13"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}"
                                Margin="0,0,0,8"/>
-                    <TextBox x:Name="UrlInputBox"
+                        <TextBox x:Name="UrlInputBox"
                              Height="56"
                              AcceptsReturn="True"
                              VerticalScrollBarVisibility="Auto"
                              TextWrapping="Wrap"
                              ToolTip="Вставьте одну или несколько ссылок"/>
-                </StackPanel>
-                <Button x:Name="AddButton"
+                    </StackPanel>
+                    <Button x:Name="AddButton"
                         Grid.Column="1"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Width="185"
@@ -548,199 +630,199 @@
                         VerticalAlignment="Bottom"
                         Margin="12,0,0,0"
                         Click="AddButton_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconPlus}" Width="16" Height="16"
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconPlus}" Width="16" Height="16"
                               Stroke="{StaticResource AccentTextBrush}" StrokeThickness="2"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="Добавить в очередь" Foreground="{StaticResource AccentTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </Grid>
-        </Border>
+                            <TextBlock Text="Добавить в очередь" Foreground="{StaticResource AccentTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
 
-        <!-- 2. Автоперехват и плашка статуса -->
-        <DockPanel Grid.Row="1" Margin="0,12,0,12">
-            <Border Background="{StaticResource BgSurfaceBrush}"
+            <!-- 2. Автоперехват и плашка статуса -->
+            <DockPanel Grid.Row="1" Margin="0,12,0,12">
+                <Border Background="{StaticResource BgSurfaceBrush}"
                     BorderBrush="{StaticResource BorderBrushSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="12,6"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center">
-                <TextBlock x:Name="HeaderStatusText"
+                    <TextBlock x:Name="HeaderStatusText"
                            Foreground="{StaticResource AccentBrush}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Text="Инициализация..."/>
-            </Border>
-        </DockPanel>
+                </Border>
+            </DockPanel>
 
-        <!-- 3. Таблица очереди с кастомным контекстным меню -->
-        <Border Grid.Row="2"
+            <!-- 3. Таблица очереди с кастомным контекстным меню -->
+            <Border Grid.Row="2"
                 Background="{StaticResource BgSurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrushSubtle}"
                 BorderThickness="1"
                 CornerRadius="12"
                 ClipToBounds="True">
-            <DataGrid x:Name="QueueDataGrid"
+                <DataGrid x:Name="QueueDataGrid"
                       AutoGenerateColumns="False"
                       CanUserAddRows="False"
                       IsReadOnly="True"
                       SelectionMode="Single"
                       MouseDoubleClick="QueueDataGrid_MouseDoubleClick"
                       ContextMenuOpening="QueueDataGrid_ContextMenuOpening">
-                <DataGrid.ContextMenu>
-                    <ContextMenu x:Name="RowContextMenu">
-                        <MenuItem x:Name="MenuPlayFile" Header="Открыть скачанный файл" Click="MenuPlayFile_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconPlay}" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem x:Name="MenuShowInFolder" Header="Показать в папке" Click="MenuShowInFolder_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconFolder}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <Separator/>
-                        <MenuItem x:Name="MenuRetryItem" Header="Повторить загрузку" Click="MenuRetryItem_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconRetry}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem x:Name="MenuCopyUrl" Header="Копировать ссылку" Click="MenuCopyUrl_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconCopy}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem x:Name="MenuOpenBrowser" Header="Открыть в браузере" Click="MenuOpenBrowser_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconExternal}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeLineJoin="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <Separator/>
-                        <MenuItem x:Name="MenuRemoveItem" Header="Удалить из списка" Foreground="#F28B82" Click="MenuRemoveItem_Click">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource IconClear}" Stroke="#F28B82" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </ContextMenu>
-                </DataGrid.ContextMenu>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu x:Name="RowContextMenu">
+                            <MenuItem x:Name="MenuPlayFile" Header="Открыть скачанный файл" Click="MenuPlayFile_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconPlay}" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="MenuShowInFolder" Header="Показать в папке" Click="MenuShowInFolder_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconFolder}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="MenuRetryItem" Header="Повторить загрузку" Click="MenuRetryItem_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconRetry}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="MenuCopyUrl" Header="Копировать ссылку" Click="MenuCopyUrl_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconCopy}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="MenuOpenBrowser" Header="Открыть в браузере" Click="MenuOpenBrowser_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconExternal}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeLineJoin="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="MenuRemoveItem" Header="Удалить из списка" Foreground="#F28B82" Click="MenuRemoveItem_Click">
+                                <MenuItem.Icon>
+                                    <Path Data="{StaticResource IconClear}" Stroke="#F28B82" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
 
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="ID видео" Binding="{Binding VideoId}" Width="135"/>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ID видео" Binding="{Binding VideoId}" Width="135"/>
 
-                    <DataGridTemplateColumn Header="Статус" Width="165">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock x:Name="StatusLabel"
+                        <DataGridTemplateColumn Header="Статус" Width="165">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="StatusLabel"
                                            Text="{Binding Status}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="#E3E3E3"/>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding Status}" Value="Готово">
-                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#81C995"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Status}" Value="Ошибка">
-                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#F28B82"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Status}" Value="Сброс сессии...">
-                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#FDD663"/>
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="Готово">
+                                            <Setter TargetName="StatusLabel" Property="Foreground" Value="#81C995"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Ошибка">
+                                            <Setter TargetName="StatusLabel" Property="Foreground" Value="#F28B82"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Сброс сессии...">
+                                            <Setter TargetName="StatusLabel" Property="Foreground" Value="#FDD663"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn Header="Прогресс" Width="140">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Grid Height="18" Margin="0,2">
-                                    <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}"
+                        <DataGridTemplateColumn Header="Прогресс" Width="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid Height="18" Margin="0,2">
+                                        <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}"
                                                  Maximum="100"
                                                  Background="#1E1F20"
                                                  Foreground="#A8C7FA"
                                                  BorderThickness="0"/>
-                                    <TextBlock Text="{Binding Progress}"
+                                        <TextBlock Text="{Binding Progress}"
                                                FontSize="13"
                                                FontWeight="SemiBold"
                                                Foreground="#E3E3E3"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"/>
-                                </Grid>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
 
-                    <DataGridTextColumn Header="Стратегия" Binding="{Binding Strategy}" Width="220" Foreground="#9AA0A6"/>
-                    <DataGridTextColumn Header="Ссылка" Binding="{Binding Url}" Width="*" Foreground="#9AA0A6"/>
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
+                        <DataGridTextColumn Header="Стратегия" Binding="{Binding Strategy}" Width="220" Foreground="#9AA0A6"/>
+                        <DataGridTextColumn Header="Ссылка" Binding="{Binding Url}" Width="*" Foreground="#9AA0A6"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
 
-        <!-- 4. Нижняя панель кнопок с векторными иконками -->
-        <DockPanel Grid.Row="3" Margin="0,12,0,10">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="RetryFailed_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconRetry}" Width="16" Height="16"
+            <!-- 4. Нижняя панель кнопок с векторными иконками -->
+            <DockPanel Grid.Row="3" Margin="0,12,0,10">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="RetryFailed_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconRetry}" Width="16" Height="16"
                               Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="Повторить ошибочные" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                            <TextBlock Text="Повторить ошибочные" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ClearCompleted_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconClear}" Width="16" Height="16"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ClearCompleted_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconClear}" Width="16" Height="16"
                               Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="Очистить завершенные" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                            <TextBlock Text="Очистить завершенные" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                <Button x:Name="ResetSessionButton" Style="{StaticResource SecondaryButtonStyle}" Click="ResetSession_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconReset}" Width="16" Height="16"
+                    <Button x:Name="ResetSessionButton" Style="{StaticResource SecondaryButtonStyle}" Click="ResetSession_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconReset}" Width="16" Height="16"
                               Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="Сбросить сессию" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+                            <TextBlock Text="Сбросить сессию" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
 
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OpenSettings_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconSettings}" Width="16" Height="16"
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OpenSettings_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconSettings}" Width="16" Height="16"
                   Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
                   StrokeStartLineCap="Round"
                   VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="Настройки" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                            <TextBlock Text="Настройки" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                <Button Style="{StaticResource SecondaryButtonStyle}" Click="OpenDownloads_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconFolder}" Width="16" Height="16"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="OpenDownloads_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconFolder}" Width="16" Height="16"
                   Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                   VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="Открыть папку" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </DockPanel>
+                            <TextBlock Text="Открыть папку" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
 
-        <!-- 5. Лог выполнения в единой скруглённой карточке -->
-        <Expander Grid.Row="4"
+            <!-- 5. Лог выполнения в единой скруглённой карточке -->
+            <Expander Grid.Row="4"
                   Header="Консоль вывода yt-dlp"
                   IsExpanded="True">
-            <TextBox x:Name="LogTextBox"
+                <TextBox x:Name="LogTextBox"
                      Height="135"
                      IsReadOnly="True"
                      VerticalScrollBarVisibility="Auto"
@@ -752,6 +834,7 @@
                      Foreground="#BDC1C6"
                      BorderThickness="0"
                      Padding="10"/>
-        </Expander>
+            </Expander>
+        </Grid>
     </Grid>
 </Window>

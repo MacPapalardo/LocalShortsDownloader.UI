@@ -205,11 +205,29 @@ namespace LocalShortsDownloader.UI
             int done = _queue.Count(x => x.Status == "Готово");
             int errors = _queue.Count(x => x.Status == "Ошибка");
 
-            Title = $"Local Shorts Downloader — В очереди: {pending} | Готово: {done} | Ошибок: {errors}";
+            string titleText = $"Local Shorts Downloader — В очереди: {pending} | Готово: {done} | Ошибок: {errors}";
+            Title = titleText;
+            if (WindowTitleText != null) WindowTitleText.Text = titleText;
+
             if (_dependenciesReady)
             {
                 HeaderStatusText.Text = pending > 0 ? $"Загрузка... Осталось: {pending}" : "Очередь пуста (ожидание ссылок)";
             }
+        }
+
+        private void MinimizeWindow_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState.Minimized;
+        }
+
+        private void MaximizeWindow_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        private void CloseWindow_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
         }
 
         private string FindDownloadedFilePath(string videoId)
