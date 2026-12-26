@@ -1,0 +1,751 @@
+﻿<Window x:Class="LocalShortsDownloader.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Local Shorts Downloader" Height="680" Width="960"
+        MinHeight="520" MinWidth="780"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1F20"
+        Foreground="#E3E3E3"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <!-- Палитра в стиле тёмного Google / Material 3 интерфейса -->
+        <SolidColorBrush x:Key="BgMainBrush" Color="#1E1F20"/>
+        <SolidColorBrush x:Key="BgSurfaceBrush" Color="#282A2C"/>
+        <SolidColorBrush x:Key="BgSurfaceHoverBrush" Color="#333537"/>
+        <SolidColorBrush x:Key="BgHeaderBrush" Color="#232527"/>
+        <SolidColorBrush x:Key="BgTerminalBrush" Color="#171819"/>
+        <SolidColorBrush x:Key="BorderBrushSubtle" Color="#3C4043"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#A8C7FA"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#C2D8FC"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#062E6F"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E3E3E3"/>
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#9AA0A6"/>
+
+        <!-- Векторные иконки (Geometry) -->
+        <Geometry x:Key="IconPlus">M 8,2 L 8,14 M 2,8 L 14,8</Geometry>
+        <Geometry x:Key="IconRetry">M 13,8 A 5,5 0 1,1 11.5,4.5 M 13,2 L 13,5.5 L 9.5,5.5</Geometry>
+        <Geometry x:Key="IconClear">M 3,4.5 L 13,4.5 M 6,4.5 L 6,3 L 10,3 L 10,4.5 M 4.5,4.5 L 5.2,13 L 10.8,13 L 11.5,4.5</Geometry>
+        <Geometry x:Key="IconReset">M 8,2 L 8,7 M 4.5,4.2 A 5.5,5.5 0 1,0 11.5,4.2</Geometry>
+        <Geometry x:Key="IconFolder">M 2,4.5 C 2,3.7 2.7,3 3.5,3 L 6.5,3 L 8,4.5 L 12.5,4.5 C 13.3,4.5 14,5.2 14,6 L 14,11.5 C 14,12.3 13.3,13 12.5,13 L 3.5,13 C 2.7,13 2,12.3 2,11.5 Z</Geometry>
+        <Geometry x:Key="IconCopy">M 5,5 L 5,3 C 5,2.4 5.4,2 6,2 L 13,2 C 13.6,2 14,2.4 14,3 L 14,10 C 14,10.6 13.6,11 13,11 L 11,11 M 3,5 L 10,5 C 10.6,5 11,5.4 11,6 L 11,13 C 11,13.6 10.6,14 10,14 L 3,14 C 2.4,14 2,13.6 2,13 L 2,6 C 2,5.4 2.4,5 3,5 Z</Geometry>
+        <Geometry x:Key="IconPlay">M 4,3 L 13,8 L 4,13 Z</Geometry>
+        <Geometry x:Key="IconExternal">M 7,3 L 3,3 L 3,13 L 13,13 L 13,9 M 9,3 L 13,3 L 13,7 M 7,9 L 13,3</Geometry>
+
+        <!-- Единый базовый стиль текста -->
+        <Style TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        </Style>
+
+        <!-- Стили контекстного меню (Material 3 Dark) -->
+        <Style TargetType="ContextMenu">
+            <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="HasDropShadow" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="itemBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0"
+                                                  ContentSource="Icon"
+                                                  Width="16" Height="16"
+                                                  Margin="0,0,10,0"
+                                                  VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="1"
+                                                  ContentSource="Header"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="itemBorder" Property="Background" Value="{StaticResource BgSurfaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Separator">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="6,4"/>
+            <Setter Property="Background" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Background="{TemplateBinding Background}" Margin="{TemplateBinding Margin}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Основная кнопка (мягкий голубой акцент) -->
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource AccentHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Второстепенная кнопка -->
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource BgSurfaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Поле ввода -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource BgMainBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Чекбокс в виде карточки-пилюли -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="pill"
+                                Background="{StaticResource BgSurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrushSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="box" Width="18" Height="18" CornerRadius="5"
+                                        Background="{StaticResource BgMainBrush}"
+                                        BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1.5">
+                                    <Path x:Name="check" Data="M 3.5,9 L 7.2,12.8 L 14,5.2"
+                                          Stroke="{StaticResource AccentTextBrush}" StrokeThickness="2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Visibility="Collapsed"/>
+                                </Border>
+                                <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="pill" Property="Background" Value="{StaticResource BgSurfaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Кастомный Expander -->
+        <Style TargetType="Expander">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border Background="{StaticResource BgSurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrushSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                            <DockPanel>
+                                <ToggleButton x:Name="HeaderSite"
+                                              DockPanel.Dock="Top"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              Cursor="Hand"
+                                              Background="Transparent"
+                                              Foreground="{StaticResource TextPrimaryBrush}"
+                                              BorderThickness="0">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border x:Name="headerBorder"
+                                                    Background="Transparent"
+                                                    CornerRadius="9"
+                                                    Padding="12,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Path x:Name="arrow"
+                                                          Grid.Column="0"
+                                                          Data="M 6,4 L 11,8 L 6,12"
+                                                          Width="16" Height="16"
+                                                          Stroke="{StaticResource AccentBrush}"
+                                                          StrokeThickness="1.8"
+                                                          StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round"
+                                                          RenderTransformOrigin="0.5,0.5"
+                                                          VerticalAlignment="Center"
+                                                          Margin="0,0,8,0">
+                                                        <Path.RenderTransform>
+                                                            <RotateTransform Angle="0"/>
+                                                        </Path.RenderTransform>
+                                                    </Path>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{TemplateBinding Content}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="stateHint"
+                                                               Grid.Column="2"
+                                                               Text="Развернуть"
+                                                               FontSize="12"
+                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="headerBorder" Property="Background" Value="{StaticResource BgSurfaceHoverBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="arrow" Property="RenderTransform">
+                                                        <Setter.Value>
+                                                            <RotateTransform Angle="90"/>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter TargetName="stateHint" Property="Text" Value="Свернуть"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                    <ContentPresenter Content="{TemplateBinding Header}"/>
+                                </ToggleButton>
+
+                                <Border x:Name="ExpandSite"
+                                        Visibility="Collapsed"
+                                        BorderBrush="{StaticResource BorderBrushSubtle}"
+                                        BorderThickness="0,1,0,0"
+                                        Padding="8">
+                                    <ContentPresenter/>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Скроллбар -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#44474A" CornerRadius="4" Margin="1"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Vertical">
+                    <Setter Property="Width" Value="8"/>
+                    <Setter Property="MinWidth" Value="8"/>
+                </Trigger>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Height" Value="8"/>
+                    <Setter Property="MinHeight" Value="8"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                                <Grid Background="Transparent">
+                                    <Track x:Name="PART_Track" IsDirectionReversed="False">
+                                        <Track.Thumb>
+                                            <Thumb>
+                                                <Thumb.Template>
+                                                    <ControlTemplate TargetType="Thumb">
+                                                        <Border Background="#44474A" CornerRadius="4" Margin="1"/>
+                                                    </ControlTemplate>
+                                                </Thumb.Template>
+                                            </Thumb>
+                                        </Track.Thumb>
+                                    </Track>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ScrollViewer с прозрачным углом -->
+        <Style TargetType="ScrollViewer">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <ScrollContentPresenter Grid.Row="0" Grid.Column="0"
+                                                    Margin="{TemplateBinding Padding}"
+                                                    CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                            <ScrollBar x:Name="PART_VerticalScrollBar"
+                                       Grid.Row="0" Grid.Column="1"
+                                       Orientation="Vertical"
+                                       Value="{TemplateBinding VerticalOffset}"
+                                       Maximum="{TemplateBinding ScrollableHeight}"
+                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                            <ScrollBar x:Name="PART_HorizontalScrollBar"
+                                       Grid.Row="1" Grid.Column="0"
+                                       Orientation="Horizontal"
+                                       Value="{TemplateBinding HorizontalOffset}"
+                                       Maximum="{TemplateBinding ScrollableWidth}"
+                                       ViewportSize="{TemplateBinding ViewportWidth}"
+                                       Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+                            <Border Grid.Row="1" Grid.Column="1" Background="Transparent"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Таблица очереди -->
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="RowBackground" Value="{StaticResource BgSurfaceBrush}"/>
+            <Setter Property="AlternatingRowBackground" Value="#242628"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#333537"/>
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="RowHeight" Value="36"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{StaticResource BgHeaderBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSubtle}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#33373D"/>
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Карточка добавления ссылок -->
+        <Border Grid.Row="0"
+                Background="{StaticResource BgSurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSubtle}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Добавить ссылки на YouTube Shorts"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Margin="0,0,0,8"/>
+                    <TextBox x:Name="UrlInputBox"
+                             Height="56"
+                             AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             TextWrapping="Wrap"
+                             ToolTip="Вставьте одну или несколько ссылок"/>
+                </StackPanel>
+                <Button x:Name="AddButton"
+                        Grid.Column="1"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Width="185"
+                        Height="56"
+                        VerticalAlignment="Bottom"
+                        Margin="12,0,0,0"
+                        Click="AddButton_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconPlus}" Width="16" Height="16"
+                              Stroke="{StaticResource AccentTextBrush}" StrokeThickness="2"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="Добавить в очередь" Foreground="{StaticResource AccentTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- 2. Автоперехват и плашка статуса -->
+        <DockPanel Grid.Row="1" Margin="0,12,0,12">
+            <CheckBox x:Name="ClipboardMonitorCheckBox"
+                      Content="Автоперехват ссылок из буфера обмена (Ctrl+C)"
+                      VerticalAlignment="Center"
+                      IsChecked="False"/>
+            <Border Background="{StaticResource BgSurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,6"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="HeaderStatusText"
+                           Foreground="{StaticResource AccentBrush}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Text="Инициализация..."/>
+            </Border>
+        </DockPanel>
+
+        <!-- 3. Таблица очереди с кастомным контекстным меню -->
+        <Border Grid.Row="2"
+                Background="{StaticResource BgSurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSubtle}"
+                BorderThickness="1"
+                CornerRadius="12"
+                ClipToBounds="True">
+            <DataGrid x:Name="QueueDataGrid"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      MouseDoubleClick="QueueDataGrid_MouseDoubleClick"
+                      ContextMenuOpening="QueueDataGrid_ContextMenuOpening">
+                <DataGrid.ContextMenu>
+                    <ContextMenu x:Name="RowContextMenu">
+                        <MenuItem x:Name="MenuPlayFile" Header="Открыть скачанный файл" Click="MenuPlayFile_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconPlay}" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuShowInFolder" Header="Показать в папке" Click="MenuShowInFolder_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconFolder}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem x:Name="MenuRetryItem" Header="Повторить загрузку" Click="MenuRetryItem_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconRetry}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuCopyUrl" Header="Копировать ссылку" Click="MenuCopyUrl_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconCopy}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuOpenBrowser" Header="Открыть в браузере" Click="MenuOpenBrowser_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconExternal}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeLineJoin="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem x:Name="MenuRemoveItem" Header="Удалить из списка" Foreground="#F28B82" Click="MenuRemoveItem_Click">
+                            <MenuItem.Icon>
+                                <Path Data="{StaticResource IconClear}" Stroke="#F28B82" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ID видео" Binding="{Binding VideoId}" Width="135"/>
+
+                    <DataGridTemplateColumn Header="Статус" Width="165">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock x:Name="StatusLabel"
+                                           Text="{Binding Status}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E3E3E3"/>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="Готово">
+                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#81C995"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="Ошибка">
+                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#F28B82"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="Сброс сессии...">
+                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="#FDD663"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn Header="Прогресс" Width="140">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid Height="18" Margin="0,2">
+                                    <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}"
+                                                 Maximum="100"
+                                                 Background="#1E1F20"
+                                                 Foreground="#A8C7FA"
+                                                 BorderThickness="0"/>
+                                    <TextBlock Text="{Binding Progress}"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="#E3E3E3"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="Стратегия" Binding="{Binding Strategy}" Width="220" Foreground="#9AA0A6"/>
+                    <DataGridTextColumn Header="Ссылка" Binding="{Binding Url}" Width="*" Foreground="#9AA0A6"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- 4. Нижняя панель кнопок с векторными иконками -->
+        <DockPanel Grid.Row="3" Margin="0,12,0,10">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="RetryFailed_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconRetry}" Width="16" Height="16"
+                              Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Повторить ошибочные" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ClearCompleted_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconClear}" Width="16" Height="16"
+                              Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Очистить завершенные" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="ResetSessionButton" Style="{StaticResource SecondaryButtonStyle}" Click="ResetSession_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconReset}" Width="16" Height="16"
+                              Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Сбросить сессию" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}"
+                    DockPanel.Dock="Right"
+                    HorizontalAlignment="Right"
+                    Click="OpenDownloads_Click">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{StaticResource IconFolder}" Width="16" Height="16"
+                          Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="Открыть папку Загрузки" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <!-- 5. Лог выполнения в единой скруглённой карточке -->
+        <Expander Grid.Row="4"
+                  Header="Консоль вывода yt-dlp"
+                  IsExpanded="True">
+            <TextBox x:Name="LogTextBox"
+                     Height="135"
+                     IsReadOnly="True"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Disabled"
+                     TextWrapping="Wrap"
+                     FontFamily="Segoe UI"
+                     FontSize="13"
+                     Background="{StaticResource BgTerminalBrush}"
+                     Foreground="#BDC1C6"
+                     BorderThickness="0"
+                     Padding="10"/>
+        </Expander>
+    </Grid>
+</Window>
