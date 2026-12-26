@@ -34,8 +34,9 @@ namespace LocalShortsDownloader.UI
 
 
         public string BaseDir { get; }
-        public string DownloadDir { get; }
         public string YtDlpPath => Path.Combine(BaseDir, "yt-dlp.exe");
+        public AppSettings Settings { get; set; }
+        public string DownloadDir => Settings?.DownloadDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
         public event Action<string> OnLog;
 
@@ -43,7 +44,7 @@ namespace LocalShortsDownloader.UI
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;
             BaseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            DownloadDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            Settings = AppSettings.Load(BaseDir);
         }
 
         private void Log(string message)
@@ -235,37 +236,48 @@ namespace LocalShortsDownloader.UI
 
         public string ResolveAuthArgument()
         {
-            string cookiesTxtPath = Path.Combine(BaseDir, "cookies.txt");
-            string settingsPath = Path.Combine(BaseDir, "settings.txt");
-            if (!File.Exists(settingsPath))
+            if (Settings == null) Settings = AppSettings.Load(BaseDir);
+
+            switch (Settings.AuthType)
             {
-                string defaultSettings =
-                "# Настройки авторизации для LocalShortsDownloader\r\n" +
-                "# 1. Если рядом с .exe положить файл cookies.txt, он будет использован автоматически.\r\n" +
-                "# 2. Иначе берется браузер из параметра browser ниже (например: firefox или firefox:default-release)\r\n" +
-                "# 3. Чтобы отключить авторизацию, укажите: browser=none\r\n" +
-                "browser=firefox\r\n";
-                File.WriteAllText(settingsPath, defaultSettings, Encoding.UTF8);
+                case AuthMode.CookiesFile:
+                    string cookiesTxtPath = Path.Combine(BaseDir, "cookies.txt");
+                    if (File.Exists(cookiesTxtPath) && new FileInfo(cookiesTxtPath).Length > 0)
+                    {
+                        return $"--cookies \"{cookiesTxtPath}\"";
+                    }
+                    Log("[Внимание]: Выбран режим cookies.txt, но файл не найден или пуст.");
+                    return string.Empty;
+
+                case AuthMode.Browser:
+                    string browser = string.IsNullOrWhiteSpace(Settings.BrowserName) ? "firefox" : Settings.BrowserName.Trim();
+                    return $"--cookies-from-browser {browser}";
+
+                case AuthMode.None:
+                default:
+                    return string.Empty;
             }
-            if (File.Exists(cookiesTxtPath) && new FileInfo(cookiesTxtPath).Length > 0)
-            {
-                return $"--cookies \"{cookiesTxtPath}\"";
-            }
-            string browserValue = "firefox";
-            foreach (string line in File.ReadAllLines(settingsPath, Encoding.UTF8))
-            {
-                string trimmed = line.Trim();
-                if (trimmed.StartsWith("#") || string.IsNullOrEmpty(trimmed)) continue;
-                if (trimmed.StartsWith("browser=", StringComparison.OrdinalIgnoreCase))
-                {
-                    browserValue = trimmed.Substring("browser=".Length).Trim();
-                    break;
-                }
-            }
-            if (string.IsNullOrEmpty(browserValue) || browserValue.Equals("none", StringComparison.OrdinalIgnoreCase))
-                return string.Empty;
-            return $"--cookies-from-browser {browserValue}";
         }
+
+        private string BuildFormatRule()
+        {
+            switch (Settings.FormatMode)
+            {
+                case DownloadFormatMode.AudioOnlyMp3:
+                    return $"-f \"ba/b\" -x --audio-format mp3 --audio-quality 0 --ffmpeg-location \"{BaseDir}\"";
+
+                case DownloadFormatMode.AudioOnlyM4a:
+                    return $"-f \"ba[ext=m4a]/ba\" --ffmpeg-location \"{BaseDir}\"";
+
+                case DownloadFormatMode.VideoOnly:
+                    return $"-f \"bv*[ext=mp4]/bv*\" --remux-video mp4 --ffmpeg-location \"{BaseDir}\"";
+
+                case DownloadFormatMode.VideoAndAudio:
+                default:
+                    return $"-f \"bv*[ext=mp4]+ba[ext=m4a]/bv*+ba\" --merge-output-format mp4 --ffmpeg-location \"{BaseDir}\"";
+            }
+        }
+
         public bool DownloadItem(DownloadItem item, CancellationToken token)
         {
             if (!File.Exists(YtDlpPath))
@@ -273,22 +285,34 @@ namespace LocalShortsDownloader.UI
                 item.Status = "Ошибка (нет yt-dlp)";
                 return false;
             }
-            string authArg = ResolveAuthArgument();
-            string outputTemplate = Path.Combine(DownloadDir, "%(uploader)s_[%(id)s].%(ext)s");
-            string formatRule = $"-f \"bv*[ext=mp4]+ba[ext=m4a]/bv*+ba\" --merge-output-format mp4 --ffmpeg-location \"{BaseDir}\"";
-
-            string networkRule = "--no-continue --socket-timeout 30 --retries 8 --fragment-retries 8 --extractor-retries 5";
-            var strategies = new List<(string ShortName, string Args)>
+            if (Settings == null) Settings = AppSettings.Load(BaseDir);
+            string targetDir = DownloadDir;
+            if (!Directory.Exists(targetDir))
             {
-                ("1. Авто + Cookies + IPv4",
-                $"{authArg} -4 {formatRule} {networkRule}"),
-                ("2. TV Embedded + Cookies + IPv4",
-                $"{authArg} -4 --extractor-args \"youtube:player_client=tv_embedded,tv_downgraded\" {formatRule} {networkRule}"),
-                ("3. Android VR / Web Creator (без Cookies)",
-                $"--no-cache-dir -4 --extractor-args \"youtube:player_client=android_vr,web_creator\" {formatRule} {networkRule}"),
-                ("4. Полный сброс (IPv4+IPv6) + Cookies",
-                $"--no-cache-dir {authArg} {formatRule} {networkRule}")
-            };
+                try { Directory.CreateDirectory(targetDir); } catch { }
+            }
+
+            string authArg = ResolveAuthArgument();
+            string outputTemplate = Path.Combine(targetDir, "%(uploader,channel,title).60s_[%(id)s].%(ext)s");
+            string formatRule = BuildFormatRule();
+            string networkRule = "--no-continue --socket-timeout 30 --retries 8 --fragment-retries 8 --extractor-retries 5";
+
+            var strategies = new List<(string ShortName, string Args)>();
+
+            if (Settings.UseStrategy1)
+                strategies.Add(("1. Авто + Cookies + IPv4", $"{authArg} -4 {formatRule} {networkRule}"));
+
+            if (Settings.UseStrategy2)
+                strategies.Add(("2. TV / Downgraded + Cookies + IPv4", $"{authArg} -4 --extractor-args \"youtube:player_client=tv,tv_downgraded\" {formatRule} {networkRule}"));
+
+            if (Settings.UseStrategy3)
+                strategies.Add(("3. Android VR / Web Creator (без Cookies)", $"--no-cache-dir -4 --extractor-args \"youtube:player_client=android_vr,web_creator\" {formatRule} {networkRule}"));
+
+            if (Settings.UseStrategy4)
+                strategies.Add(("4. Полный сброс (IPv4+IPv6) + Cookies", $"--no-cache-dir {authArg} {formatRule} {networkRule}"));
+
+            if (strategies.Count == 0)
+                strategies.Add(("1. Авто + Cookies + IPv4", $"{authArg} -4 {formatRule} {networkRule}"));
 
             for (int i = 0; i < strategies.Count; i++)
             {
@@ -354,7 +378,7 @@ namespace LocalShortsDownloader.UI
 
                     string ext = Path.GetExtension(file).ToLowerInvariant();
                     if (ext == ".part" || ext == ".ytdl" || ext == ".temp" ||
-                        Regex.IsMatch(file, @"\.f\d+\.(mp4|webm|m4a)$", RegexOptions.IgnoreCase))
+                        Regex.IsMatch(file, @"\.f\d+\.(mp4|webm|m4a|mp3)$", RegexOptions.IgnoreCase))
                     {
                         File.Delete(file);
                     }
@@ -375,10 +399,10 @@ namespace LocalShortsDownloader.UI
                     if (!Path.GetFileName(file).Contains(marker)) continue;
 
                     string ext = Path.GetExtension(file).ToLowerInvariant();
-                    if (ext == ".mp4" || ext == ".mkv" || ext == ".webm")
+                    if (ext == ".mp4" || ext == ".mkv" || ext == ".webm" || ext == ".m4a" || ext == ".mp3")
                     {
                         FileInfo info = new FileInfo(file);
-                        if (info.Exists && info.Length > 50 * 1024)
+                        if (info.Exists && info.Length > 20 * 1024)
                             return true;
                     }
                 }

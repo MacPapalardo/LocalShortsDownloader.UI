@@ -38,6 +38,7 @@
         <Geometry x:Key="IconCopy">M 5,5 L 5,3 C 5,2.4 5.4,2 6,2 L 13,2 C 13.6,2 14,2.4 14,3 L 14,10 C 14,10.6 13.6,11 13,11 L 11,11 M 3,5 L 10,5 C 10.6,5 11,5.4 11,6 L 11,13 C 11,13.6 10.6,14 10,14 L 3,14 C 2.4,14 2,13.6 2,13 L 2,6 C 2,5.4 2.4,5 3,5 Z</Geometry>
         <Geometry x:Key="IconPlay">M 4,3 L 13,8 L 4,13 Z</Geometry>
         <Geometry x:Key="IconExternal">M 7,3 L 3,3 L 3,13 L 13,13 L 13,9 M 9,3 L 13,3 L 13,7 M 7,9 L 13,3</Geometry>
+        <Geometry x:Key="IconSettings">M 8,5.5 A 2.5,2.5 0 1,0 8,10.5 A 2.5,2.5 0 1,0 8,5.5 Z M 8,1.5 L 8,3 M 8,13 L 8,14.5 M 1.5,8 L 3,8 M 13,8 L 14.5,8 M 3.4,3.4 L 4.5,4.5 M 11.5,11.5 L 12.6,12.6 M 12.6,3.4 L 11.5,4.5 M 4.5,11.5 L 3.4,12.6</Geometry>
 
         <!-- Единый базовый стиль текста -->
         <Style TargetType="TextBlock">
@@ -560,10 +561,6 @@
 
         <!-- 2. Автоперехват и плашка статуса -->
         <DockPanel Grid.Row="1" Margin="0,12,0,12">
-            <CheckBox x:Name="ClipboardMonitorCheckBox"
-                      Content="Автоперехват ссылок из буфера обмена (Ctrl+C)"
-                      VerticalAlignment="Center"
-                      IsChecked="False"/>
             <Border Background="{StaticResource BgSurfaceBrush}"
                     BorderBrush="{StaticResource BorderBrushSubtle}"
                     BorderThickness="1"
@@ -716,18 +713,27 @@
                 </Button>
             </StackPanel>
 
-            <Button Style="{StaticResource SecondaryButtonStyle}"
-                    DockPanel.Dock="Right"
-                    HorizontalAlignment="Right"
-                    Click="OpenDownloads_Click">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Path Data="{StaticResource IconFolder}" Width="16" Height="16"
-                          Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                          VerticalAlignment="Center" Margin="0,0,7,0"/>
-                    <TextBlock Text="Открыть папку Загрузки" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OpenSettings_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconSettings}" Width="16" Height="16"
+                  Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
+                  StrokeStartLineCap="Round"
+                  VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Настройки" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}" Click="OpenDownloads_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconFolder}" Width="16" Height="16"
+                  Stroke="{StaticResource AccentBrush}" StrokeThickness="1.7"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Открыть папку" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </DockPanel>
 
         <!-- 5. Лог выполнения в единой скруглённой карточке -->

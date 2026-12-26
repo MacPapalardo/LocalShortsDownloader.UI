@@ -60,7 +60,7 @@ namespace LocalShortsDownloader.UI
 
         private void ClipboardTimer_Tick(object sender, EventArgs e)
         {
-            if (ClipboardMonitorCheckBox.IsChecked != true) return;
+            if (!_service.Settings.AutoClipboard) return;
 
             try
             {
@@ -75,6 +75,23 @@ namespace LocalShortsDownloader.UI
             {
             }
         }
+
+        private void OpenSettings_Click(object sender, RoutedEventArgs e)
+        {
+            _service.Settings = AppSettings.Load(_service.BaseDir);
+
+            var dlg = new SettingsWindow(_service.BaseDir, _service.Settings)
+            {
+                Owner = this
+            };
+
+            if (dlg.ShowDialog() == true)
+            {
+                _service.Settings = dlg.ResultSettings;
+            }
+        }
+
+
 
         private void AddButton_Click(object sender, RoutedEventArgs e)
         {
@@ -152,7 +169,7 @@ namespace LocalShortsDownloader.UI
 
                 bool success = _service.DownloadItem(nextItem, token);
 
-                if (!success && !token.IsCancellationRequested && !nextItem.WasSessionReset)
+                if (!success && !token.IsCancellationRequested && _service.Settings.AutoSessionReset && !nextItem.WasSessionReset)
                 {
                     nextItem.WasSessionReset = true;
                     await Dispatcher.InvokeAsync(() =>
@@ -205,7 +222,9 @@ namespace LocalShortsDownloader.UI
                     .FirstOrDefault(f => Path.GetFileName(f).Contains(marker) &&
                                          (f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ||
                                           f.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase) ||
-                                          f.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)));
+                                          f.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ||
+                                          f.EndsWith(".m4a", StringComparison.OrdinalIgnoreCase) ||
+                                          f.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase)));
             }
             catch
             {
