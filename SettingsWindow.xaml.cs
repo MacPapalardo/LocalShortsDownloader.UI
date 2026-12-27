@@ -56,6 +56,26 @@ namespace LocalShortsDownloader.UI
                     break;
             }
 
+            switch (s.FileNameMode)
+            {
+                case FileNameTemplateMode.VideoIdOnly:
+                    NameVideoIdRadio.IsChecked = true;
+                    break;
+                case FileNameTemplateMode.DateTime:
+                    NameDateTimeRadio.IsChecked = true;
+                    break;
+                case FileNameTemplateMode.ChannelAndTitle:
+                    NameChannelTitleRadio.IsChecked = true;
+                    break;
+                case FileNameTemplateMode.TitleOnly:
+                    NameTitleOnlyRadio.IsChecked = true;
+                    break;
+                case FileNameTemplateMode.ChannelAndId:
+                default:
+                    NameChannelIdRadio.IsChecked = true;
+                    break;
+            }
+
             Strat1Check.IsChecked = s.UseStrategy1;
             Strat2Check.IsChecked = s.UseStrategy2;
             Strat3Check.IsChecked = s.UseStrategy3;
@@ -214,9 +234,35 @@ namespace LocalShortsDownloader.UI
             else
                 updated.FormatMode = DownloadFormatMode.VideoAndAudio;
 
+            if (NameVideoIdRadio.IsChecked == true)
+                updated.FileNameMode = FileNameTemplateMode.VideoIdOnly;
+            else if (NameDateTimeRadio.IsChecked == true)
+                updated.FileNameMode = FileNameTemplateMode.DateTime;
+            else if (NameChannelTitleRadio.IsChecked == true)
+                updated.FileNameMode = FileNameTemplateMode.ChannelAndTitle;
+            else if (NameTitleOnlyRadio.IsChecked == true)
+                updated.FileNameMode = FileNameTemplateMode.TitleOnly;
+            else
+                updated.FileNameMode = FileNameTemplateMode.ChannelAndId;
+
             updated.Save(_baseDir);
             ResultSettings = updated;
             DialogResult = true;
+        }
+
+        private void ResetDefaults_Click(object sender, RoutedEventArgs e)
+        {
+            var confirm = MessageBox.Show(
+                "Сбросить все настройки приложения к значениям по умолчанию?",
+                "Сброс настроек",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (confirm == MessageBoxResult.Yes)
+            {
+                var defaults = new AppSettings();
+                LoadIntoControls(defaults);
+            }
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)

@@ -21,12 +21,23 @@ namespace LocalShortsDownloader.UI
         VideoOnly
     }
 
+    public enum FileNameTemplateMode
+    {
+        ChannelAndId,       // Имя канала [ID видео] (текущий)
+        VideoIdOnly,        // Только ID видео
+        DateTime,           // Дата и время загрузки
+        ChannelAndTitle,    // Имя канала - Название видео
+        TitleOnly           // Только название видео
+    }
+
     public class AppSettings
     {
         public AuthMode AuthType { get; set; } = AuthMode.Browser;
         public string BrowserName { get; set; } = "firefox";
         public string DownloadDirectory { get; set; }
         public DownloadFormatMode FormatMode { get; set; } = DownloadFormatMode.VideoAndAudio;
+        public FileNameTemplateMode FileNameMode { get; set; } = FileNameTemplateMode.ChannelAndId;
+
 
         public bool UseStrategy1 { get; set; } = true;
         public bool UseStrategy2 { get; set; } = true;
@@ -105,6 +116,12 @@ namespace LocalShortsDownloader.UI
                 settings.FormatMode = parsedFmt;
             }
 
+            if (map.TryGetValue("filename_mode", out string fnVal) &&
+                Enum.TryParse(fnVal, true, out FileNameTemplateMode parsedFn))
+            {
+                settings.FileNameMode = parsedFn;
+            }
+
             if (map.TryGetValue("strategies", out string stratVal))
             {
                 var parts = stratVal.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
@@ -152,6 +169,8 @@ namespace LocalShortsDownloader.UI
             sb.AppendLine($"strategies={string.Join(",", enabledStrategies)}");
             sb.AppendLine($"auto_clipboard={AutoClipboard}");
             sb.AppendLine($"auto_reset={AutoSessionReset}");
+            sb.AppendLine($"filename_mode={FileNameMode}");
+
 
             File.WriteAllText(settingsPath, sb.ToString(), Encoding.UTF8);
         }

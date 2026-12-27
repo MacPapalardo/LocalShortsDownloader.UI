@@ -293,8 +293,8 @@ namespace LocalShortsDownloader.UI
             }
 
             string authArg = ResolveAuthArgument();
-            string outputTemplate = Path.Combine(targetDir, "%(uploader,channel,title).60s_[%(id)s].%(ext)s");
-            string formatRule = BuildFormatRule();
+            string outputTemplate = BuildOutputTemplate(targetDir);
+            string formatRule = BuildFormatRule() + " --windows-filenames";
             string networkRule = "--no-continue --socket-timeout 30 --retries 8 --fragment-retries 8 --extractor-retries 5";
 
             var strategies = new List<(string ShortName, string Args)>();
@@ -386,6 +386,40 @@ namespace LocalShortsDownloader.UI
             }
             catch { }
         }
+
+        private string BuildOutputTemplate(string targetDir)
+        {
+            string filePattern;
+            switch (Settings.FileNameMode)
+            {
+                case FileNameTemplateMode.VideoIdOnly:
+                    filePattern = "%(id)s.%(ext)s";
+                    break;
+
+                case FileNameTemplateMode.DateTime:
+                    // Формат: ГГГГ-ММ-ДД_ЧЧ-ММ-СС_[ID] (добавляем ID на случай скачивания 2 роликов в одну секунду)
+                    string timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+                    filePattern = $"{timestamp}_[%(id)s].%(ext)s";
+                    break;
+
+                case FileNameTemplateMode.ChannelAndTitle:
+                    filePattern = "%(uploader,channel|Unknown)s - %(title).80s [%(id)s].%(ext)s";
+                    break;
+
+                case FileNameTemplateMode.TitleOnly:
+                    filePattern = "%(title).100s [%(id)s].%(ext)s";
+                    break;
+
+                case FileNameTemplateMode.ChannelAndId:
+                default:
+                    filePattern = "%(uploader,channel,title).60s_[%(id)s].%(ext)s";
+                    break;
+            }
+
+            // --windows-filenames гарантирует очистку запрещенных символов (/, \, :, *, ?, ", <, >, |) в названиях
+            return Path.Combine(targetDir, filePattern);
+        }
+
 
         private bool VerifyDownloadedFile(string directory, string videoId)
         {
