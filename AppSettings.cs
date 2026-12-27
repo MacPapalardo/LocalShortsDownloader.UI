@@ -38,6 +38,9 @@ namespace LocalShortsDownloader.UI
         public DownloadFormatMode FormatMode { get; set; } = DownloadFormatMode.VideoAndAudio;
         public FileNameTemplateMode FileNameMode { get; set; } = FileNameTemplateMode.ChannelAndId;
 
+        public bool NotifyOnAdded { get; set; } = true;
+        public bool NotifyOnCompleted { get; set; } = true;
+        public bool NotifyOnError { get; set; } = true;
 
         public bool UseStrategy1 { get; set; } = true;
         public bool UseStrategy2 { get; set; } = true;
@@ -142,6 +145,15 @@ namespace LocalShortsDownloader.UI
             if (map.TryGetValue("auto_reset", out string resetVal) && bool.TryParse(resetVal, out bool bReset))
                 settings.AutoSessionReset = bReset;
 
+            if (map.TryGetValue("notify_added", out string nAddVal) && bool.TryParse(nAddVal, out bool bNAdd))
+                settings.NotifyOnAdded = bNAdd;
+
+            if (map.TryGetValue("notify_completed", out string nCompVal) && bool.TryParse(nCompVal, out bool bNComp))
+                settings.NotifyOnCompleted = bNComp;
+
+            if (map.TryGetValue("notify_error", out string nErrVal) && bool.TryParse(nErrVal, out bool bNErr))
+                settings.NotifyOnError = bNErr;
+
             return settings;
         }
 
@@ -171,6 +183,9 @@ namespace LocalShortsDownloader.UI
             sb.AppendLine($"auto_reset={AutoSessionReset}");
             sb.AppendLine($"filename_mode={FileNameMode}");
 
+            sb.AppendLine($"notify_added={NotifyOnAdded}");
+            sb.AppendLine($"notify_completed={NotifyOnCompleted}");
+            sb.AppendLine($"notify_error={NotifyOnError}");
 
             File.WriteAllText(settingsPath, sb.ToString(), Encoding.UTF8);
         }

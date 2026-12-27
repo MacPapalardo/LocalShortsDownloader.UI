@@ -106,21 +106,23 @@ namespace LocalShortsDownloader.UI
         {
             if (string.IsNullOrWhiteSpace(rawText)) return 0;
 
-            MatchCollection matches = DownloaderService.ShortsRegex.Matches(rawText);
+            MatchCollection matches = DownloaderService.YoutubeRegex.Matches(rawText);
             if (matches.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show("В тексте не найдено ссылок вида youtube.com/shorts/...", "Внимание", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("В тексте не найдено ссылок на YouTube (shorts, watch?v= или youtu.be).", "Внимание", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 return 0;
             }
 
             int addedCount = 0;
+            string lastAddedId = string.Empty;
+
             foreach (Match match in matches)
             {
                 string url = match.Value;
-                string videoId = match.Groups[2].Value;
+                string videoId = match.Groups[1].Value;
 
                 bool exists = _queue.Any(x => x.VideoId.Equals(videoId, StringComparison.OrdinalIgnoreCase) && x.Status != "Ошибка");
                 if (exists) continue;
@@ -132,13 +134,27 @@ namespace LocalShortsDownloader.UI
                     Status = "В очереди",
                     Progress = "0%"
                 });
+
                 addedCount++;
+                lastAddedId = videoId;
             }
 
             if (addedCount > 0)
             {
                 SavePendingQueue();
                 UpdateTitleStats();
+
+                if (silent && _service.Settings.NotifyOnAdded)
+                {
+                    string toastTitle = addedCount == 1
+                        ? "Ролик добавлен в очередь"
+                        : $"Добавлено роликов: {addedCount}";
+                    string toastSub = addedCount == 1
+                        ? $"Video ID: {lastAddedId}"
+                        : $"Последний ID: {lastAddedId}";
+
+                    new ToastWindow(toastTitle, toastSub, ToastType.Added).Show();
+                }
             }
 
             return addedCount;
@@ -195,6 +211,23 @@ namespace LocalShortsDownloader.UI
                 {
                     SavePendingQueue();
                     UpdateTitleStats();
+
+                    if (!token.IsCancellationRequested)
+                    {
+                        if (success && _service.Settings.NotifyOnCompleted)
+                        {
+                            string foundFile = FindDownloadedFilePath(nextItem.VideoId);
+                            string subtitle = !string.IsNullOrEmpty(foundFile)
+                                ? Path.GetFileName(foundFile)
+                                : $"Video ID: {nextItem.VideoId}";
+
+                            new ToastWindow("Загрузка завершена", subtitle, ToastType.Completed).Show();
+                        }
+                        else if (!success && _service.Settings.NotifyOnError)
+                        {
+                            new ToastWindow("Не удалось скачать видео", $"Video ID: {nextItem.VideoId}", ToastType.Error).Show();
+                        }
+                    }
                 });
             }
         }

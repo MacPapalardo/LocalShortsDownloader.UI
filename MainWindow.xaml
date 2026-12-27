@@ -610,7 +610,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Добавить ссылки на YouTube Shorts"
+                        <TextBlock Text="Добавить ссылки на YouTube"
                                FontSize="13"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}"

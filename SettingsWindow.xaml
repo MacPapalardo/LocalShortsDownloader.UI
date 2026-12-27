@@ -370,11 +370,21 @@
                     </Border>
 
                     <!-- 5. Дополнительно -->
-                    <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14">
+                    <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="Поведение приложения" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
                             <CheckBox x:Name="AutoClipboardCheck" Content="Автоматически перехватывать ссылки из буфера обмена (Ctrl+C)"/>
                             <CheckBox x:Name="AutoResetCheck" Content="Автоматически сбрасывать сессию 1 раз при сбое всех выбранных стратегий"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 6. Всплывающие уведомления -->
+                    <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Всплывающие уведомления (Toast)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="NotifyAddedCheck" Content="При перехвате и добавлении ссылки в очередь"/>
+                            <CheckBox x:Name="NotifyCompletedCheck" Content="При успешном завершении скачивания"/>
+                            <CheckBox x:Name="NotifyErrorCheck" Content="При ошибке скачивания ролика"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

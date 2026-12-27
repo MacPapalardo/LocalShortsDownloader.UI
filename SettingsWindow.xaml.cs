@@ -76,6 +76,10 @@ namespace LocalShortsDownloader.UI
                     break;
             }
 
+            NotifyAddedCheck.IsChecked = s.NotifyOnAdded;
+            NotifyCompletedCheck.IsChecked = s.NotifyOnCompleted;
+            NotifyErrorCheck.IsChecked = s.NotifyOnError;
+
             Strat1Check.IsChecked = s.UseStrategy1;
             Strat2Check.IsChecked = s.UseStrategy2;
             Strat3Check.IsChecked = s.UseStrategy3;
@@ -214,6 +218,9 @@ namespace LocalShortsDownloader.UI
                 UseStrategy2 = Strat2Check.IsChecked == true,
                 UseStrategy3 = Strat3Check.IsChecked == true,
                 UseStrategy4 = Strat4Check.IsChecked == true,
+                NotifyOnAdded = NotifyAddedCheck.IsChecked == true,
+                NotifyOnCompleted = NotifyCompletedCheck.IsChecked == true,
+                NotifyOnError = NotifyErrorCheck.IsChecked == true,
                 AutoClipboard = AutoClipboardCheck.IsChecked == true,
                 AutoSessionReset = AutoResetCheck.IsChecked == true
             };

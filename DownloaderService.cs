@@ -15,8 +15,8 @@ namespace LocalShortsDownloader.UI
 {
     public class DownloaderService
     {
-        public static readonly Regex ShortsRegex = new Regex(
-            @"https?://(www\.|m\.)?youtube\.com/shorts/([a-zA-Z0-9_-]+)",
+        public static readonly Regex YoutubeRegex = new Regex(
+            @"https?://(?:www\.|m\.)?(?:youtube\.com/(?:shorts/|watch\?(?:[^&\s]+&)*v=)|youtu\.be/)([a-zA-Z0-9_-]{11})",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex ProgressRegex = new Regex(
@@ -295,7 +295,7 @@ namespace LocalShortsDownloader.UI
             string authArg = ResolveAuthArgument();
             string outputTemplate = BuildOutputTemplate(targetDir);
             string formatRule = BuildFormatRule() + " --windows-filenames";
-            string networkRule = "--no-continue --socket-timeout 30 --retries 8 --fragment-retries 8 --extractor-retries 5";
+            string networkRule = "--no-playlist --no-continue --socket-timeout 30 --retries 8 --fragment-retries 8 --extractor-retries 5";
 
             var strategies = new List<(string ShortName, string Args)>();
 
