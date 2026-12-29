@@ -49,6 +49,7 @@
         <Geometry x:Key="IconPlay">M 4,3 L 13,8 L 4,13 Z</Geometry>
         <Geometry x:Key="IconExternal">M 7,3 L 3,3 L 3,13 L 13,13 L 13,9 M 9,3 L 13,3 L 13,7 M 7,9 L 13,3</Geometry>
         <Geometry x:Key="IconSettings">M 8,5.5 A 2.5,2.5 0 1,0 8,10.5 A 2.5,2.5 0 1,0 8,5.5 Z M 8,1.5 L 8,3 M 8,13 L 8,14.5 M 1.5,8 L 3,8 M 13,8 L 14.5,8 M 3.4,3.4 L 4.5,4.5 M 11.5,11.5 L 12.6,12.6 M 12.6,3.4 L 11.5,4.5 M 4.5,11.5 L 3.4,12.6</Geometry>
+        <Geometry x:Key="IconSkip">M 3,3 L 10,8 L 3,13 Z M 12.5,3 L 12.5,13</Geometry>
 
         <!-- Единый базовый стиль текста -->
         <Style TargetType="TextBlock">
@@ -527,15 +528,17 @@
         </Style>
 
         <Style TargetType="DataGridCell">
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="BorderBrush" Value="#2D2F31"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DataGridCell">
-                        <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                        <Border Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                     </ControlTemplate>
@@ -543,8 +546,8 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#33373D"/>
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                    <Setter Property="Background" Value="#333537"/>
+                    <Setter Property="Foreground" Value="White"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -575,6 +578,14 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                <!-- Кнопка Настройки в шапке -->
+                <Button Style="{StaticResource CaptionButtonStyle}" Click="OpenSettings_Click" ToolTip="Настройки приложения">
+                    <Path Data="{StaticResource IconSettings}"
+                    Width="16" Height="16"
+                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                    StrokeThickness="1.5"
+                    StrokeStartLineCap="Round"/>
+                </Button>
                 <Button Style="{StaticResource CaptionButtonStyle}" Click="MinimizeWindow_Click" ToolTip="Свернуть">
                     <Path Data="M 0,5 L 10,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" Width="10" Height="10"/>
                 </Button>
@@ -586,6 +597,7 @@
                 </Button>
             </StackPanel>
         </DockPanel>
+
 
         <!-- Основное содержимое окна -->
         <Grid Grid.Row="1" Margin="16,4,16,16">
@@ -738,7 +750,7 @@
                         <DataGridTemplateColumn Header="Прогресс" Width="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Grid Height="18" Margin="0,2">
+                                    <Grid Height="18" VerticalAlignment="Center">
                                         <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}"
                                                  Maximum="100"
                                                  Background="#1E1F20"
@@ -795,17 +807,22 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OpenSettings_Click">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{StaticResource IconSettings}" Width="16" Height="16"
-                  Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.7"
-                  StrokeStartLineCap="Round"
-                  VerticalAlignment="Center" Margin="0,0,7,0"/>
-                            <TextBlock Text="Настройки" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+                <Button x:Name="SkipCurrentButton"
+        Style="{StaticResource SecondaryButtonStyle}"
+        Margin="8,0,0,0"
+        IsEnabled="False"
+        Click="SkipCurrent_Click"
+        ToolTip="Прервать загрузку текущего ролика и перейти к следующему">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconSkip}" Width="16" Height="16"
+              Stroke="#F28B82" StrokeThickness="1.7"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+              VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Пропустить" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                     <Button Style="{StaticResource SecondaryButtonStyle}" Click="OpenDownloads_Click">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="{StaticResource IconFolder}" Width="16" Height="16"

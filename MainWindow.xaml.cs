@@ -20,6 +20,7 @@ namespace LocalShortsDownloader.UI
         private readonly ObservableCollection<DownloadItem> _queue = new ObservableCollection<DownloadItem>();
         private CancellationTokenSource _cts = new CancellationTokenSource();
         private readonly DispatcherTimer _clipboardTimer = new DispatcherTimer();
+        private CancellationTokenSource _currentItemCts;
 
         private string _lastClipboardText = string.Empty;
         private bool _dependenciesReady = false;
@@ -47,6 +48,16 @@ namespace LocalShortsDownloader.UI
         private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
             LoadSavedQueue();
+
+            try
+            {
+                if (Clipboard.ContainsText() && DownloaderService.YoutubeRegex.IsMatch(Clipboard.GetText()))
+                {
+                    Clipboard.Clear();
+                }
+            }
+            catch { }
+
             _clipboardTimer.Start();
 
             HeaderStatusText.Text = "Проверка и обновление yt-dlp / deno / ffmpeg...";
@@ -160,13 +171,13 @@ namespace LocalShortsDownloader.UI
             return addedCount;
         }
 
-        private async Task ProcessQueueLoopAsync(CancellationToken token)
+        private async Task ProcessQueueLoopAsync(CancellationToken appToken)
         {
-            while (!token.IsCancellationRequested)
+            while (!appToken.IsCancellationRequested)
             {
                 if (!_dependenciesReady)
                 {
-                    await Task.Delay(500, token);
+                    await Task.Delay(500, appToken);
                     continue;
                 }
 
@@ -179,56 +190,71 @@ namespace LocalShortsDownloader.UI
 
                 if (nextItem == null)
                 {
-                    await Task.Delay(500, token);
+                    await Task.Delay(500, appToken);
                     continue;
                 }
 
-                bool success = _service.DownloadItem(nextItem, token);
-
-                if (!success && !token.IsCancellationRequested && _service.Settings.AutoSessionReset && !nextItem.WasSessionReset)
+                _currentItemCts = new CancellationTokenSource();
+                using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(appToken, _currentItemCts.Token))
                 {
-                    nextItem.WasSessionReset = true;
+                    await Dispatcher.InvokeAsync(() => SkipCurrentButton.IsEnabled = true);
+
+                    bool isFatalOrSkipped;
+                    bool success = _service.DownloadItem(nextItem, linkedCts.Token, out isFatalOrSkipped);
+
+                    await Dispatcher.InvokeAsync(() => SkipCurrentButton.IsEnabled = false);
+
+                    // Автосброс срабатывает только при сетевом сбое, но НЕ при спонсорском видео или ручном пропуске
+                    if (!success && !appToken.IsCancellationRequested && !isFatalOrSkipped &&
+                        _service.Settings.AutoSessionReset && !nextItem.WasSessionReset)
+                    {
+                        nextItem.WasSessionReset = true;
+                        await Dispatcher.InvokeAsync(() =>
+                        {
+                            HeaderStatusText.Text = $"Автосброс сессии для {nextItem.VideoId}...";
+                            nextItem.Status = "Сброс сессии...";
+                        });
+
+                        await _service.ResetSessionAsync();
+
+                        await Dispatcher.InvokeAsync(() =>
+                        {
+                            nextItem.Status = "В очереди";
+                            nextItem.Progress = "0%";
+                            nextItem.Strategy = "-";
+                            SavePendingQueue();
+                            UpdateTitleStats();
+                        });
+                        continue;
+                    }
+
                     await Dispatcher.InvokeAsync(() =>
                     {
-                        HeaderStatusText.Text = $"Автосброс сессии для {nextItem.VideoId}...";
-                        nextItem.Status = "Сброс сессии...";
-                    });
-
-                    await _service.ResetSessionAsync();
-
-                    await Dispatcher.InvokeAsync(() =>
-                    {
-                        nextItem.Status = "В очереди";
-                        nextItem.Progress = "0%";
-                        nextItem.Strategy = "-";
                         SavePendingQueue();
                         UpdateTitleStats();
+
+                        if (!appToken.IsCancellationRequested)
+                        {
+                            if (success && _service.Settings.NotifyOnCompleted)
+                            {
+                                string foundFile = FindDownloadedFilePath(nextItem.VideoId);
+                                string subtitle = !string.IsNullOrEmpty(foundFile)
+                                    ? Path.GetFileName(foundFile)
+                                    : $"Video ID: {nextItem.VideoId}";
+
+                                new ToastWindow("Загрузка завершена", subtitle, ToastType.Completed).Show();
+                            }
+                            else if (!success && _service.Settings.NotifyOnError)
+                            {
+                                string errTitle = isFatalOrSkipped ? nextItem.Status : "Не удалось скачать видео";
+                                new ToastWindow(errTitle, $"Video ID: {nextItem.VideoId}", ToastType.Error).Show();
+                            }
+                        }
                     });
-                    continue;
                 }
 
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    SavePendingQueue();
-                    UpdateTitleStats();
-
-                    if (!token.IsCancellationRequested)
-                    {
-                        if (success && _service.Settings.NotifyOnCompleted)
-                        {
-                            string foundFile = FindDownloadedFilePath(nextItem.VideoId);
-                            string subtitle = !string.IsNullOrEmpty(foundFile)
-                                ? Path.GetFileName(foundFile)
-                                : $"Video ID: {nextItem.VideoId}";
-
-                            new ToastWindow("Загрузка завершена", subtitle, ToastType.Completed).Show();
-                        }
-                        else if (!success && _service.Settings.NotifyOnError)
-                        {
-                            new ToastWindow("Не удалось скачать видео", $"Video ID: {nextItem.VideoId}", ToastType.Error).Show();
-                        }
-                    }
-                });
+                _currentItemCts.Dispose();
+                _currentItemCts = null;
             }
         }
 
@@ -236,9 +262,14 @@ namespace LocalShortsDownloader.UI
         {
             int pending = _queue.Count(x => x.Status == "В очереди" || x.Status.StartsWith("Попытка") || x.Status == "Сброс сессии...");
             int done = _queue.Count(x => x.Status == "Готово");
-            int errors = _queue.Count(x => x.Status == "Ошибка");
+            int skipped = _queue.Count(x => x.Status == "Пропущено");
+            int errors = _queue.Count(x => x.Status != "В очереди" &&
+                                           !x.Status.StartsWith("Попытка") &&
+                                           x.Status != "Сброс сессии..." &&
+                                           x.Status != "Готово" &&
+                                           x.Status != "Пропущено");
 
-            string titleText = $"Local Shorts Downloader — В очереди: {pending} | Готово: {done} | Ошибок: {errors}";
+            string titleText = $"Local Shorts Downloader — В очереди: {pending} | Готово: {done} | Пропущено: {skipped} | Ошибок: {errors}";
             Title = titleText;
             if (WindowTitleText != null) WindowTitleText.Text = titleText;
 
@@ -422,6 +453,7 @@ namespace LocalShortsDownloader.UI
             ResetSessionButton.IsEnabled = false;
             HeaderStatusText.Text = "Ручной сброс сессии...";
 
+            _currentItemCts?.Cancel();
             _cts.Cancel();
             await _service.ResetSessionAsync();
 
@@ -471,10 +503,22 @@ namespace LocalShortsDownloader.UI
             catch { }
         }
 
+        private void SkipCurrent_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentItemCts != null && !_currentItemCts.IsCancellationRequested)
+            {
+                SkipCurrentButton.IsEnabled = false;
+                HeaderStatusText.Text = "Остановка текущей загрузки...";
+                _currentItemCts.Cancel();
+                _service.KillStaleProcesses();
+            }
+        }
+
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             SavePendingQueue();
             _cts.Cancel();
+            _currentItemCts?.Cancel();
             _service.KillStaleProcesses();
         }
     }

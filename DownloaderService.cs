@@ -278,11 +278,36 @@ namespace LocalShortsDownloader.UI
             }
         }
 
-        public bool DownloadItem(DownloadItem item, CancellationToken token)
+        private string CheckFatalError(string line)
         {
+            if (string.IsNullOrWhiteSpace(line)) return null;
+
+            if (line.IndexOf("members-only", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                line.IndexOf("Join this channel", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Только для спонсоров";
+
+            if (line.IndexOf("Private video", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Приватное видео";
+
+            if (line.IndexOf("Video unavailable", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                line.IndexOf("This video is no longer available", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                line.IndexOf("account associated with this video has been terminated", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Видео недоступно / удалено";
+
+            if (line.IndexOf("Sign in to confirm your age", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Возрастное ограничение (нужны cookies)";
+
+            return null;
+        }
+
+        public bool DownloadItem(DownloadItem item, CancellationToken token, out bool isFatalOrSkipped)
+        {
+            isFatalOrSkipped = false;
+
             if (!File.Exists(YtDlpPath))
             {
                 item.Status = "Ошибка (нет yt-dlp)";
+                isFatalOrSkipped = true;
                 return false;
             }
             if (Settings == null) Settings = AppSettings.Load(BaseDir);
@@ -318,37 +343,67 @@ namespace LocalShortsDownloader.UI
             {
                 if (token.IsCancellationRequested)
                 {
-                    item.Status = "Остановлено";
+                    item.Status = "Пропущено";
+                    isFatalOrSkipped = true;
                     return false;
                 }
+
                 var strategy = strategies[i];
                 item.Status = $"Попытка {i + 1}/{strategies.Count}";
                 item.Strategy = strategy.ShortName;
                 item.Progress = "0%";
-                Log($"[{item.VideoId}] {strategy.ShortName}");
-                KillStaleProcesses();
-                CleanupBrokenFiles(DownloadDir, item.VideoId);
-                string fullArguments = $"{strategy.Args} -o \"{outputTemplate}\" \"{item.Url}\"";
 
-                int exitCode = RunProcess(YtDlpPath, fullArguments, p => item.Progress = p);
-                if (exitCode == 0 && VerifyDownloadedFile(DownloadDir, item.VideoId))
+                Log($"[{item.VideoId}] {strategy.ShortName}");
+
+                KillStaleProcesses();
+                CleanupBrokenFiles(targetDir, item.VideoId);
+
+                string fatalReason = null;
+                string fullArguments = $"{strategy.Args} -o \"{outputTemplate}\" \"{item.Url}\"";
+                int exitCode = RunProcess(YtDlpPath, fullArguments, p => item.Progress = p, token, reason => fatalReason = reason);
+
+                if (token.IsCancellationRequested)
+                {
+                    KillStaleProcesses();
+                    CleanupBrokenFiles(targetDir, item.VideoId);
+                    item.Status = "Пропущено";
+                    isFatalOrSkipped = true;
+                    return false;
+                }
+
+                if (fatalReason != null)
+                {
+                    KillStaleProcesses();
+                    CleanupBrokenFiles(targetDir, item.VideoId);
+                    item.Status = fatalReason; // Например: "Только для спонсоров"
+                    isFatalOrSkipped = true;
+                    Log($"[{item.VideoId}] Остановлено: {fatalReason}");
+                    return false;
+                }
+
+                if (exitCode == 0 && VerifyDownloadedFile(targetDir, item.VideoId))
                 {
                     item.Status = "Готово";
                     item.Progress = "100%";
                     Log($"[{item.VideoId}] Успешно сохранено!");
                     return true;
                 }
+
                 Log($"[{item.VideoId}] Попытка {i + 1} не удалась.");
                 KillStaleProcesses();
-                CleanupBrokenFiles(DownloadDir, item.VideoId);
+                CleanupBrokenFiles(targetDir, item.VideoId);
+
                 if (i < strategies.Count - 1 && !token.IsCancellationRequested)
                 {
-                    Thread.Sleep(3000);
+                    // Ожидание с поддержкой мгновенной отмены
+                    token.WaitHandle.WaitOne(3000);
                 }
             }
+
             item.Status = "Ошибка";
             return false;
         }
+
         public void KillStaleProcesses()
         {
             string[] processNames = { "yt-dlp", "ffmpeg", "ffprobe", "deno" };
@@ -468,7 +523,7 @@ namespace LocalShortsDownloader.UI
         }
 
 
-        private int RunProcess(string fileName, string arguments, Action<string> onProgress)
+        private int RunProcess(string fileName, string arguments, Action<string> onProgress, CancellationToken token = default, Action<string> onFatalError = null)
         {
             ProcessStartInfo startInfo = new ProcessStartInfo
             {
@@ -504,16 +559,32 @@ namespace LocalShortsDownloader.UI
 
                 process.ErrorDataReceived += (sender, e) =>
                 {
-                    if (!string.IsNullOrWhiteSpace(e.Data))
+                    if (string.IsNullOrWhiteSpace(e.Data)) return;
+
+                    string clean = Regex.Replace(e.Data, @"\x1B\[[0-9;]*[mK]", string.Empty);
+                    Log($"  [Log]: {clean}");
+
+                    string fatal = CheckFatalError(clean);
+                    if (fatal != null)
                     {
-                        Log($"  [Log]: {e.Data}");
+                        onFatalError?.Invoke(fatal);
+                        try { if (!process.HasExited) process.Kill(); } catch { }
                     }
                 };
 
                 process.Start();
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
-                process.WaitForExit();
+
+                while (!process.WaitForExit(200))
+                {
+                    if (token.IsCancellationRequested)
+                    {
+                        try { if (!process.HasExited) process.Kill(); } catch { }
+                        return -1;
+                    }
+                }
+
                 return process.ExitCode;
             }
         }
